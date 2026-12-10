@@ -1,3 +1,4 @@
+
 name: CICD pipeline
 
 on:
@@ -5,29 +6,83 @@ on:
     branches: ["master"]
 
 jobs:
-  compile:
 
+  # Stage 1: Compile
+  compile:
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v4
-    - name: Set up JDK 21
-      uses: actions/setup-java@v5
-      with:
-        java-version: '21'
-        distribution: 'temurin'
-        cache: maven
-    - name: Build with Maven
-      run: mvn compile
+      - uses: actions/checkout@v4
 
-    - name: Test
-      run: mvn test
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
 
-    - name: Package
-      run: mvn clean package
+      - name: Compile with Maven
+        run: mvn compile
 
-    - name: Upload JAR
-      uses: actions/upload-artifact@v4
-      with:
+
+  # Stage 2: Test
+  test:
+    needs: compile
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Run Tests
+        run: mvn test
+
+
+  # Stage 3: Package
+  package:
+    needs: test
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Package Application
+        run: mvn clean package
+
+
+  # Stage 4: Upload JAR
+  upload:
+    needs: package
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Build JAR
+        run: mvn clean package
+
+      - name: Upload JAR
+        uses: actions/upload-artifact@v4
+        with:
           name: springboot-jar
           path: target/*.jar
